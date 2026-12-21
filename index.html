@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Anchor Test App (prototype)</title>
+<style>
+  :root {
+    --navy: #1c2b4b;
+    --navy-2: #2d3f66;
+    --red: #b42a2f;
+    --ink: #1d2433;
+    --muted: #6b7385;
+    --line: #d9dde5;
+    --bg: #f3f4f7;
+    --sel: #fff4c2;
+    --sel-line: #d9b520;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    background: #c9ccd3;
+    display: flex; align-items: center; justify-content: center;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; }
+
+  /* device frame */
+  .device {
+    width: min(640px, 94vw, calc((100vh - 40px) * 0.72));
+    aspect-ratio: 0.72;
+    background: #16181d;
+    border-radius: 38px;
+    padding: 30px 22px;
+    box-shadow: 0 20px 50px rgba(0,0,0,.25);
+  }
+  .screen {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    position: relative;
+  }
+  @media (max-width: 700px), (display-mode: standalone) {
+    body { background: var(--bg); display: block; }
+    .device { width: 100%; height: 100vh; aspect-ratio: auto; border-radius: 0; padding: 0; box-shadow: none; background: none; }
+    .screen { border-radius: 0; }
+  }
+
+  .topbar {
+    flex: none;
+    height: 52px;
+    background: var(--navy);
+    color: #fff;
+    display: grid; grid-template-columns: 90px 1fr 90px; align-items: center;
+    padding: 0 10px;
+  }
+  .topbar .title { text-align: center; font-weight: 600; font-size: 16px; letter-spacing: .2px; }
+  .topbar .back { background: none; border: 0; color: #fff; text-align: left; font-size: 15px; padding: 8px 4px; cursor: pointer; opacity: .9; }
+  .topbar .step { text-align: right; font-size: 12px; opacity: .7; }
+
+  .body { flex: 1; overflow-y: auto; padding: 22px 26px 28px; }
+  .footer { flex: none; padding: 12px 26px 16px; background: var(--bg); border-top: 1px solid var(--line); display: flex; gap: 10px; }
+
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 0 0 10px; font-weight: 600; }
+  .sub { color: var(--muted); font-size: 14px; margin: -4px 0 16px; }
+
+  .btn {
+    flex: 1;
+    border: 0; border-radius: 8px;
+    padding: 14px 16px;
+    font-size: 16px; font-weight: 600;
+    background: var(--navy); color: #fff; cursor: pointer;
+  }
+  .btn.secondary { background: #fff; color: var(--navy); border: 1px solid var(--line); }
+  .btn:disabled { opacity: .35; cursor: default; }
+
+  /* home */
+  .home { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 40px; }
+  .home .appname { font-size: 22px; font-weight: 700; color: var(--navy); margin-bottom: 2px; }
+  .home .firm { font-size: 13px; color: var(--muted); margin-bottom: 26px; letter-spacing: .4px; }
+  .home .btn { width: 100%; max-width: 340px; flex: none; }
+  .credit { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; font-size: 10px; color: #a3a8b4; }
+
+  /* form-ish */
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: .6px; }
+  .field input, .field textarea {
+    width: 100%; font: inherit; font-size: 17px;
+    padding: 12px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff;
+  }
+  .field textarea { min-height: 110px; resize: vertical; }
+  .field input:focus, .field textarea:focus { outline: 2px solid var(--navy-2); outline-offset: -1px; }
+  .done-line { font-size: 18px; padding: 6px 0; color: var(--ink); }
+  .done-line small { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
+
+  /* GAI list */
+  .rows { background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    width: 100%; text-align: left; background: #fff; border: 0; border-bottom: 1px solid var(--line);
+    padding: 14px 16px; cursor: pointer; font-size: 16px;
+  }
+  .row:last-child { border-bottom: 0; }
+  .row .k { font-weight: 500; }
+  .row .v { color: var(--navy-2); text-align: right; font-size: 15px; }
+  .row .v.empty { color: #b5bac5; }
+  .row .chev { color: #b5bac5; margin-left: 6px; }
+  .row.next-up { background: #fbfcff; box-shadow: inset 3px 0 0 var(--red); }
+
+  /* picker */
+  .opts { background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-bottom: 18px; }
+  .opt { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: #fff; padding: 13px 16px; font-size: 16px; cursor: pointer; }
+  .opt:last-child { border-bottom: 0; }
+  .opt.on { background: var(--sel); box-shadow: inset 3px 0 0 var(--sel-line); font-weight: 600; }
+  .opt.other { color: var(--muted); font-style: italic; }
+  .opts.cols { display: grid; grid-template-columns: 1fr 1fr; }
+  .opts.cols .opt { border-right: 1px solid var(--line); }
+  .opts.cols .opt:nth-child(2n) { border-right: 0; }
+  .seg { display: flex; gap: 10px; margin-bottom: 18px; }
+  .seg .opt { border: 1px solid var(--line); border-radius: 8px; text-align: center; }
+
+  /* keypad */
+  .readout { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 10px 0 22px; }
+  .readout .num { min-width: 200px; text-align: center; font-size: 40px; font-weight: 600; background: var(--sel); border: 1px solid var(--sel-line); border-radius: 8px; padding: 6px 18px; font-variant-numeric: tabular-nums; }
+  .readout .unit { font-size: 20px; color: var(--muted); }
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 360px; margin: 0 auto; }
+  .pad button { padding: 16px 0; font-size: 24px; border: 1px solid var(--line); background: #fff; border-radius: 8px; cursor: pointer; }
+
+  /* failure modes */
+  .fm-group { font-size: 13px; font-weight: 600; color: var(--muted); margin: 6px 0 8px; text-transform: uppercase; letter-spacing: .6px; }
+  .fm { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+  .fm button { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 6px 8px; cursor: pointer; font-size: 13px; }
+  .fm button.on { background: var(--sel); border-color: var(--sel-line); font-weight: 600; }
+  .fm svg { display: block; margin: 0 auto 6px; width: 64px; height: 54px; }
+
+  /* photos */
+  .ph { display: flex; align-items: center; gap: 14px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+  .ph .t { flex: 1; }
+  .ph .t b { display: block; font-size: 16px; font-weight: 600; }
+  .ph .t span { font-size: 13px; color: var(--muted); }
+  .ph .thumb { width: 64px; height: 64px; border-radius: 6px; object-fit: cover; border: 1px solid var(--line); background: #eef0f4; }
+  .cam { width: 54px; height: 54px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); display: grid; place-items: center; cursor: pointer; }
+  .photo-big { width: 100%; max-height: 320px; object-fit: contain; background: #e7e9ee; border-radius: 8px; margin-bottom: 16px; }
+
+  .note { font-size: 13px; color: var(--muted); background: #fff; border: 1px dashed var(--line); padding: 10px 12px; border-radius: 8px; margin-top: 14px; }
+
+  /* report */
+  .report-wrap { background: #8d929c; padding: 18px; flex: 1; overflow: auto; }
+  .page {
+    background: #fff; width: 100%; max-width: 640px; margin: 0 auto 18px;
+    padding: 28px 30px 22px; box-shadow: 0 2px 8px rgba(0,0,0,.25);
+    font-family: Arial, Helvetica, sans-serif; color: #111; font-size: 11px;
+  }
+  .lh { text-align: center; margin-bottom: 10px; }
+  .lh .n { font-family: "Trajan Pro", "Optima", "Palatino Linotype", Palatino, Georgia, serif; font-size: 25px; color: #13204a; letter-spacing: .5px; display: inline-block; border-bottom: 2px solid #c8161d; padding: 0 2px 1px; font-variant: small-caps; }
+  .lh .s { font-family: "Optima", "Palatino Linotype", Palatino, Georgia, serif; font-variant: small-caps; color: #13204a; font-size: 13px; line-height: 1.05; margin-top: 2px; font-weight: 700; }
+  .page h3 { text-align: center; font-size: 17px; margin: 6px 0 14px; }
+  .meta { font-size: 12px; line-height: 1.65; margin-bottom: 12px; }
+  .meta b { font-weight: 700; }
+  .meta u { text-decoration: none; border-bottom: 1px solid #111; padding: 0 6px; }
+  table.ds { width: 100%; border-collapse: collapse; margin-bottom: 0; }
+  table.ds th, table.ds td { border: 1px solid #222; padding: 4px 5px; vertical-align: top; }
+  table.ds th { font-size: 11px; }
+  table.ds td.c { text-align: center; }
+  table.ds .gap td { background: #8a8a8a; height: 14px; padding: 0; }
+  .disc { font-size: 8.5px; line-height: 1.3; margin-top: 14px; text-align: justify; color: #222; }
+  .pno { text-align: right; font-size: 10px; margin-top: 6px; }
+  table.photos { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+  table.photos td { border: 1px solid #222; vertical-align: top; padding: 6px; }
+  table.photos td.img { width: 66%; text-align: center; }
+  table.photos img { max-width: 100%; max-height: 260px; }
+  table.photos td.cap { font-weight: 700; font-size: 12px; }
+
+  @media print {
+    body { background: #fff; display: block; }
+    .device { width: auto; aspect-ratio: auto; padding: 0; background: none; box-shadow: none; border-radius: 0; }
+    .screen { height: auto; overflow: visible; background: #fff; }
+    .topbar, .footer, .credit { display: none !important; }
+    .report-wrap { padding: 0; background: #fff; overflow: visible; }
+    .page { box-shadow: none; max-width: none; margin: 0; page-break-after: always; }
+  }
+</style>
+</head>
+<body>
+<div class="device"><div class="screen" id="app"></div></div>
+<input type="file" id="file" accept="image/*" capture="environment" hidden>
+
+<script>
+// ---------- option lists (taken from the storyboard) ----------
+const IN = s => s + '"';
+const OPTIONS = {
+  testType: ['Tension', 'Shear'],
+  manufacturer: ['HILTI', 'Powers', 'Simpson', 'Redhead', 'Dewalt'],
+  anchorType: ['Mechanical', 'Adhesive', 'Screw', 'Pin'],
+  anchor: ['Threaded Rod', 'HAS-E', 'Rebar'],
+  epoxy: ['HY-70', 'HY-270', 'HY-200R', 'HY-200A', 'RE-500'],
+  screenTube: ['Yes', 'No'],
+  drillDir: ['Horizontal', 'Vertical'],
+  baseMaterial: ['Brick', 'Concrete', 'Terra Cotta', 'Cindercrete'],
+  diameter: ['1/4', '5/16', '3/8', '1/2', '5/8', '3/4', '7/8'].map(IN).concat(['#3', '#4', '#5', '#6', '#7', '#8']),
+  length: ['3','3.5','4','4.5','5','5.5','6','6.5','7','7.5','8','8.5','9','9.5'].map(IN),
+  embed: ['2','2.5','3','3.5','4','4.5','5','5.5','6','6.5','7','7.5','8','8.5','9','9.5','10'].map(IN),
+  comment: ['No apparent failure at final load.', 'Failure occurred. Test stopped.'],
+};
+const FAILURE_MODES = {
+  Tension: ['Steel Failure', 'Pullout', 'Concrete Breakout', 'Concrete Splitting', 'Side Face Blowout', 'Bond Failure'],
+  Shear: ['Steel Failure', 'Concrete Pryout', 'Concrete Breakout'],
+};
+
+// ---------- state ----------
+const today = new Date();
+const S = {
+  screen: 'home',
+  stack: [],
+  job: { address: '', client: '', inspector: '', date: today.toISOString().slice(0, 10) },
+  jobStep: 0,
+  gai: { testType: '', manufacturer: '', anchorType: '', anchor: '', epoxy: '', screenTube: '', drillDir: '', baseMaterial: '', requiredLoad: '' },
+  size: { diameter: '', length: '', embed: '' },
+  res: { location: '', loadReached: '', failed: null, failureMode: '', comment: '' },
+  photos: {
+    setup: { label: 'Test Set Up', src: '', use: true, desc: '' },
+    gauge: { label: 'Gauge Reading', src: '', use: true, desc: '' },
+    extra: { label: 'Additional Photos', src: '', use: true, desc: '' },
+  },
+  ctx: null,   // current picker / keypad context
+};
+
+const $app = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmtLong = iso => { const d = new Date(iso + 'T12:00:00'); return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }); };
+const fmtShort = iso => { const d = new Date(iso + 'T12:00:00'); return (d.getMonth() + 1) + '/' + d.getDate() + '/' + d.getFullYear(); };
+const lbs = v => v ? Number(v).toLocaleString('en-US') + ' lbs' : '';
+
+function go(screen, ctx) { S.stack.push({ screen: S.screen, ctx: S.ctx }); S.screen = screen; S.ctx = ctx || null; render(); }
+function back() { const p = S.stack.pop(); if (!p) return; S.screen = p.screen; S.ctx = p.ctx; render(); }
+function replace(screen) { S.screen = screen; S.ctx = null; render(); }
+
+function topbar(title, step) {
+  return `<div class="topbar">
+    <button class="back" onclick="back()">${S.stack.length ? '&lsaquo; Back' : ''}</button>
+    <div class="title">${title}</div>
+    <div class="step">${step || ''}</div>
+  </div>`;
+}
+
+// ---------- screens ----------
+const screens = {
+  home() {
+    return `<div class="home">
+      <div class="appname">Anchor Test App</div>
+      <div class="firm">CLARKE ENGINEERING &middot; FIELD ENGINEERING</div>
+      <button class="btn" onclick="go('job')">Create New Report</button>
+      <button class="btn secondary" onclick="go('existing')">Continue Existing Report</button>
+    </div>
+    <div class="credit">Prototype by SavvyWolf AI</div>`;
+  },
+
+  existing() {
+    return topbar('Available Reports') + `<div class="body">
+      <h2>Saved on this device</h2>
+      <div class="rows">
+        <button class="row" onclick="loadSample()"><span class="k">108 Broadway</span><span class="v">XYZ Construction &middot; draft</span></button>
+      </div>
+      <div class="note">In the prototype, opening a saved report loads sample data from the storyboard.</div>
+    </div>`;
+  },
+
+  job() {
+    const fields = [
+      ['address', 'Jobsite Address', '108 Broadway'],
+      ['client', 'Client Name', 'XYZ Construction'],
+      ['inspector', 'Inspector', 'John White'],
+    ];
+    let h = '';
+    fields.forEach(([k, label, ph], i) => {
+      if (i < S.jobStep) h += `<div class="done-line"><small>${label}</small>${esc(S.job[k])}</div>`;
+      else if (i === S.jobStep) h += `<div class="field"><label>${label}</label><input id="f" value="${esc(S.job[k])}" placeholder="${ph}" autocomplete="off" onkeydown="if(event.key==='Enter')jobSubmit()"></div>`;
+    });
+    if (S.jobStep === 3) h += `<div class="field"><label>Date</label><input id="f" type="date" value="${S.job.date}"></div>`;
+    if (S.jobStep === 4) h += `<div class="done-line"><small>Date</small>${fmtLong(S.job.date)}</div>`;
+    const foot = S.jobStep < 4
+      ? `<button class="btn" onclick="jobSubmit()">Submit</button>`
+      : `<button class="btn" onclick="go('gai')">Next</button>`;
+    return topbar('New Report', 'Job Info') + `<div class="body"><h2>Create New Report</h2>${h}</div><div class="footer">${foot}</div>`;
+  },
+
+  gai() {
+    const g = S.gai;
+    const adhesive = g.anchorType === 'Adhesive';
+    const anchorName = g.anchor ? (g.anchor + (adhesive && g.epoxy ? `<br>Epoxy: ${g.epoxy}` : '') + (adhesive && g.screenTube ? `<br>Screen Tube: ${g.screenTube}` : '')) : '';
+    const rows = [
+      ['Test Type', g.testType, () => `pick:testType`],
+      ['Manufacturer', g.manufacturer, () => `pick:manufacturer`],
+      ['Anchor Type', g.anchorType, () => `pick:anchorType`],
+      ['Anchor Name', anchorName, () => `anchorName`],
+      ['Drill Direction', g.drillDir, () => `pick:drillDir`],
+      ['Base Material', g.baseMaterial, () => `pick:baseMaterial`],
+      ['Required Load', lbs(g.requiredLoad), () => `keypad:requiredLoad`],
+    ];
+    const done = g.testType && g.manufacturer && g.anchorType && g.anchor && g.drillDir && g.baseMaterial && g.requiredLoad;
+    return topbar('General Anchor Information', '1 of 4') + `<div class="body">
+      <div class="sub">${esc(S.job.address)} &middot; ${esc(S.job.client)}</div>
+      ${rowList(rows)}
+    </div><div class="footer"><button class="btn" ${done ? '' : 'disabled'} onclick="go('size')">Next</button></div>`;
+  },
+
+  size() {
+    const z = S.size;
+    const rows = [
+      ['Anchor Diameter', z.diameter, () => 'pick:diameter'],
+      ['Anchor Length', z.length, () => 'pick:length'],
+      ['Embedment Depth', z.embed, () => 'pick:embed'],
+    ];
+    return topbar('General Anchor Information', '2 of 4') + `<div class="body">
+      <div class="sub">${esc(S.gai.manufacturer)} ${esc(S.gai.anchor)}${S.gai.epoxy ? ', ' + esc(S.gai.epoxy) : ''} in ${esc(S.gai.baseMaterial).toLowerCase()}</div>
+      ${rowList(rows)}
+    </div><div class="footer"><button class="btn" ${z.diameter && z.length && z.embed ? '' : 'disabled'} onclick="go('results')">Next</button></div>`;
+  },
+
+  results() {
+    const r = S.res;
+    const failTxt = r.failed === null ? '' : (r.failed ? 'Yes' + (r.failureMode ? ', ' + r.failureMode : '') : 'No');
+    const rows = [
+      ['Anchor Location', r.location, () => 'text:location'],
+      ['Load Reached', lbs(r.loadReached), () => 'keypad:loadReached'],
+      ['Anchor Failure?', failTxt, () => 'failed'],
+      ['Comments', r.comment, () => 'pick:comment'],
+    ];
+    const done = r.location && r.loadReached && r.failed !== null && r.comment;
+    return topbar('Test Results', '3 of 4') + `<div class="body">
+      <div class="sub">Anchor 1 &middot; ${esc(S.gai.testType)} test, required ${lbs(S.gai.requiredLoad)}</div>
+      ${rowList(rows)}
+    </div><div class="footer"><button class="btn" ${done ? '' : 'disabled'} onclick="go('photos')">Next</button></div>`;
+  },
+
+  failed() {
+    const r = S.res;
+    const modes = FAILURE_MODES[S.gai.testType] || FAILURE_MODES.Tension;
+    let fm = '';
+    if (r.failed) {
+      fm = `<div class="fm-group">Failure Mode (${esc(S.gai.testType || 'Tension')})</div><div class="fm">` +
+        modes.map(m => `<button class="${r.failureMode === m ? 'on' : ''}" onclick="S.res.failureMode='${m}';render()">${failIcon(m)}${m}</button>`).join('') + `</div>`;
+    }
+    const ok = r.failed === false || (r.failed && r.failureMode);
+    return topbar('Did the Anchor Fail?') + `<div class="body">
+      <div class="seg">
+        <button class="opt ${r.failed === true ? 'on' : ''}" onclick="S.res.failed=true;render()">Yes</button>
+        <button class="opt ${r.failed === false ? 'on' : ''}" onclick="S.res.failed=false;S.res.failureMode='';render()">No</button>
+      </div>${fm}
+    </div><div class="footer"><button class="btn" ${ok ? '' : 'disabled'} onclick="back()">Submit</button></div>`;
+  },
+
+  pick() {
+    const { key, title, group } = S.ctx;
+    const cur = S[group][key];
+    const list = OPTIONS[key];
+    const isOther = cur && !list.includes(cur);
+    const otherOpen = S.ctx.other || isOther;
+    const long = list.length > 8;
+    return topbar(title) + `<div class="body">
+      <div class="opts ${long ? 'cols' : ''}">
+        ${list.map(o => `<button class="opt ${o === cur ? 'on' : ''}" onclick="setVal('${group}','${key}',this.dataset.v)" data-v="${esc(o)}">${esc(o)}</button>`).join('')}
+        ${key === 'testType' || key === 'drillDir' ? '' : `<button class="opt other ${otherOpen ? 'on' : ''}" onclick="S.ctx.other=true;S[S.ctx.group][S.ctx.key]='';render();setTimeout(()=>document.getElementById('f').focus(),0)">Other (type in)</button>`}
+      </div>
+      ${otherOpen ? `<div class="field"><label>Other</label><input id="f" value="${isOther ? esc(cur) : ''}" oninput="S['${group}']['${key}']=this.value"></div>` : ''}
+    </div><div class="footer"><button class="btn" onclick="back()">Submit</button></div>`;
+  },
+
+  anchorName() {
+    const g = S.gai;
+    const adhesive = g.anchorType === 'Adhesive';
+    const list = (k, title) => `<h2>${title}</h2><div class="opts">${OPTIONS[k].map(o => `<button class="opt ${g[k] === o ? 'on' : ''}" onclick="S.gai.${k}=this.dataset.v;render()" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+    return topbar('Anchor Name') + `<div class="body">
+      ${list('anchor', 'Anchor')}
+      ${adhesive ? list('epoxy', 'Epoxy') : ''}
+      ${adhesive ? `<h2>Screen Tube?</h2><div class="seg">${OPTIONS.screenTube.map(o => `<button class="opt ${g.screenTube === o ? 'on' : ''}" onclick="S.gai.screenTube='${o}';render()">${o}</button>`).join('')}</div>` : ''}
+    </div><div class="footer"><button class="btn" onclick="back()">Submit</button></div>`;
+  },
+
+  keypad() {
+    const { key, title, group } = S.ctx;
+    const v = S[group][key];
+    const keys = ['1','2','3','4','5','6','7','8','9','C','0','&#9003;'];
+    return topbar(title) + `<div class="body">
+      <div class="readout"><span class="num">${v ? Number(v).toLocaleString('en-US') : '&nbsp;'}</span><span class="unit">lbs</span></div>
+      <div class="pad">${keys.map(k => `<button onclick="padKey('${k}')">${k}</button>`).join('')}</div>
+    </div><div class="footer"><button class="btn" ${v ? '' : 'disabled'} onclick="back()">Submit</button></div>`;
+  },
+
+  text() {
+    const { key, title, group } = S.ctx;
+    return topbar(title) + `<div class="body">
+      <div class="field"><label>${title}</label><textarea id="f" placeholder="e.g. Rooftop bulkhead, 20 ft. +/- from South corner" oninput="S['${group}']['${key}']=this.value">${esc(S[group][key])}</textarea></div>
+    </div><div class="footer"><button class="btn" onclick="back()">Submit</button></div>`;
+  },
+
+  photos() {
+    const items = Object.entries(S.photos).map(([k, p]) => `
+      <div class="ph">
+        ${p.src ? `<img class="thumb" src="${p.src}" alt="">` : ''}
+        <div class="t"><b>${p.label}</b><span>${p.src ? esc(p.desc || 'No description') + (p.use ? '' : ' (not in report)') : 'No photo yet'}</span></div>
+        <button class="cam" onclick="takePhoto('${k}')" aria-label="Take photo">${camIcon()}</button>
+      </div>`).join('');
+    return topbar('Photo of Anchor', '4 of 4') + `<div class="body">${items}
+      <div class="note">Anchor location (photo, sketch or map markup) and additional anchors come next in the full flow. Not included in this prototype.</div>
+    </div><div class="footer"><button class="btn" onclick="go('generate')">Next</button></div>`;
+  },
+
+  photoDetail() {
+    const p = S.photos[S.ctx.key];
+    return topbar(p.label) + `<div class="body">
+      <img class="photo-big" src="${p.src}" alt="">
+      <h2>Use photo in report</h2>
+      <div class="seg">
+        <button class="opt ${p.use ? 'on' : ''}" onclick="S.photos['${S.ctx.key}'].use=true;render()">Yes</button>
+        <button class="opt ${!p.use ? 'on' : ''}" onclick="S.photos['${S.ctx.key}'].use=false;render()">No</button>
+      </div>
+      <div class="field"><label>Description</label><input id="f" value="${esc(p.desc)}" oninput="S.photos['${S.ctx.key}'].desc=this.value"></div>
+    </div><div class="footer"><button class="btn" onclick="back()">Submit</button></div>`;
+  },
+
+  generate() {
+    return topbar('Generate Report') + `<div class="body" style="display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px">
+      <button class="btn secondary" style="flex:none;width:100%;max-width:340px" onclick="go('review')">Review Information</button>
+      <button class="btn" style="flex:none;width:100%;max-width:340px" onclick="go('report')">Generate Report</button>
+    </div>`;
+  },
+
+  review() {
+    const g = S.gai, z = S.size, r = S.res;
+    const rows = [
+      ['Jobsite', S.job.address], ['Client', S.job.client], ['Inspector', S.job.inspector], ['Date', fmtLong(S.job.date)],
+      ['Test Type', g.testType], ['Anchor', `${z.diameter} ${g.anchor}, ${z.length} long, ${z.embed} embed`],
+      ['Adhesive', adhesiveText()], ['Base Material', g.baseMaterial], ['Drill Direction', g.drillDir],
+      ['Required Load', lbs(g.requiredLoad)], ['Load Reached', lbs(r.loadReached)], ['Location', r.location],
+      ['Anchor Failure', r.failed ? 'Yes, ' + r.failureMode : 'No'], ['Comments', r.comment],
+    ];
+    return topbar('Review Information') + `<div class="body"><div class="rows">
+      ${rows.map(([k, v]) => `<div class="row" style="cursor:default"><span class="k">${k}</span><span class="v">${esc(v)}</span></div>`).join('')}
+    </div></div>`;
+  },
+
+  report() {
+    const g = S.gai, z = S.size, r = S.res;
+    const disclaimer = `The test locations and loading conditions were at the direction of the above Company. Results indicate the tested anchor(s) held the stated load for the time applied. Error allowance on calibrated equipment is +/- 2%. Testing does not: evaluate suitability or adequacy of the anchorage design; verify proper installation or ultimate capacity (unless otherwise noted) of tested anchors; or address performance of untested anchors. Testing does not imply any agreement in or endorsement of the suitability of the anchor for the application tested. Refer to the anchor manufacturers technical information for installation instructions, anchorage design principles and performance criteria. Proper installation of anchors is critical!`;
+    const head = `<div class="lh"><div class="n">Clarke Engineering</div><div class="s">Field Engineering<br>Anchor Testing</div></div>`;
+    const comment = r.comment + (r.failed ? ` Failure mode: ${r.failureMode.toLowerCase()}.` : '');
+    const usePhotos = Object.values(S.photos).filter(p => p.src && p.use);
+    const pages = 1 + (usePhotos.length ? 1 : 0);
+    const page1 = `<div class="page">${head}
+      <h3>Anchor Test Data Sheet</h3>
+      <div class="meta">
+        <b>Company:</b> <u>${esc(S.job.client)}</u> &nbsp; <b>Date:</b> <u>${fmtShort(S.job.date)}</u><br>
+        <b>Test Location:</b> <u>${esc(S.job.address)}</u><br>
+        <b>Type of Test:</b> <u>${esc(g.testType)}</u> &nbsp; <b>Test Equipment:</b> <u>To be entered by eng.</u><br>
+        <b>Prepared by:</b> <u>${esc(S.job.inspector)}</u>
+      </div>
+      <table class="ds">
+        <tr><th>Anchor</th><th>Base Material</th><th>Base Mat. Strength</th><th>Adhesive</th><th>Drill Dir.</th></tr>
+        <tr><td class="c">${esc(z.diameter)} ${esc(g.anchor)}<br><span style="font-size:10px">${esc(z.length)} long, ${esc(z.embed)} embed.</span></td><td class="c">${esc(g.baseMaterial)}</td><td class="c">Unknown</td><td class="c">${esc(adhesiveText())}</td><td class="c">${esc(g.drillDir)}</td></tr>
+      </table>
+      <table class="ds" style="border-top:0">
+        <tr class="gap"><td colspan="5"></td></tr>
+        <tr><th style="width:6%">#</th><th style="width:13%">Type of Test</th><th>Location</th><th style="width:12%">Load (lbf)</th><th style="width:28%">Comment</th></tr>
+        <tr><td class="c"><b>1${g.testType ? g.testType[0] : ''}</b></td><td class="c">${esc(g.testType)}</td><td>${esc(r.location)}</td><td class="c">${Number(r.loadReached).toLocaleString('en-US')}</td><td>${esc(comment)}</td></tr>
+        <tr><td colspan="5"><b>Additional Comments:</b><br>This was a static ${esc(g.testType.toLowerCase())} test and the loads were held for 60 seconds +/-. Required load: ${Number(g.requiredLoad).toLocaleString('en-US')} lbf.</td></tr>
+      </table>
+      <div class="disc">${disclaimer}</div>
+      <div class="pno">Page <b>1</b> of <b>${pages}</b></div>
+    </div>`;
+    const page2 = usePhotos.length ? `<div class="page">${head}
+      ${usePhotos.map((p, i) => `<table class="photos"><tr><td class="img"><img src="${p.src}" alt=""></td><td class="cap">Photo ${i + 1}:<br>${esc(p.desc || p.label)}</td></tr></table>`).join('')}
+      <div class="disc">${disclaimer}</div>
+      <div class="pno">Page <b>2</b> of <b>${pages}</b></div>
+    </div>` : '';
+    return topbar('Test Report') + `<div class="report-wrap">${page1}${page2}</div>
+      <div class="footer"><button class="btn secondary" onclick="window.print()">Save as PDF</button><button class="btn" onclick="S.stack=[];replace('home')">Done</button></div>`;
+  },
+};
+
+// ---------- helpers ----------
+const TITLES = {
+  testType: 'Test Type', manufacturer: 'Manufacturer', anchorType: 'Anchor Type', drillDir: 'Drill Direction',
+  baseMaterial: 'Base Material', requiredLoad: 'Required Load', diameter: 'Anchor Diameter', length: 'Anchor Length',
+  embed: 'Embedment Depth', location: 'Anchor Location', loadReached: 'Load Reached', comment: 'Comments',
+};
+const GROUP = { testType: 'gai', manufacturer: 'gai', anchorType: 'gai', drillDir: 'gai', baseMaterial: 'gai', requiredLoad: 'gai',
+  diameter: 'size', length: 'size', embed: 'size', location: 'res', loadReached: 'res', comment: 'res' };
+
+function rowList(rows) {
+  const firstEmpty = rows.findIndex(r => !r[1]);
+  return `<div class="rows">${rows.map(([k, v, t], i) => {
+    const target = t();
+    return `<button class="row ${i === firstEmpty ? 'next-up' : ''}" onclick="openTarget('${target}')"><span class="k">${k}</span><span class="v ${v ? '' : 'empty'}">${v || 'Tap to enter'}<span class="chev">&rsaquo;</span></span></button>`;
+  }).join('')}</div>`;
+}
+function openTarget(t) {
+  const [screen, key] = t.split(':');
+  if (key) go(screen, { key, title: TITLES[key], group: GROUP[key] });
+  else go(screen);
+  if (screen === 'text') setTimeout(() => document.getElementById('f')?.focus(), 0);
+}
+function setVal(group, key, v) {
+  S[group][key] = v; S.ctx.other = false;
+  if (key === 'testType') S.res.failureMode = '';
+  render();
+}
+function padKey(k) {
+  const { group, key } = S.ctx; let v = S[group][key] || '';
+  if (k === 'C') v = ''; else if (k.length > 1) v = v.slice(0, -1); else if (v.length < 6) v = (v + k).replace(/^0+/, '');
+  S[group][key] = v; render();
+}
+function jobSubmit() {
+  const f = document.getElementById('f');
+  const keys = ['address', 'client', 'inspector', 'date'];
+  if (!f.value.trim()) { f.focus(); return; }
+  S.job[keys[S.jobStep]] = f.value.trim();
+  S.jobStep++; render();
+  setTimeout(() => document.getElementById('f')?.focus(), 0);
+}
+function adhesiveText() {
+  const g = S.gai;
+  if (g.anchorType !== 'Adhesive') return 'N/A';
+  return `${g.manufacturer} ${g.epoxy}`.trim() + (g.screenTube === 'Yes' ? ' w/ screen tube' : '');
+}
+function takePhoto(key) {
+  const inp = document.getElementById('file');
+  inp.value = '';
+  inp.onchange = () => {
+    const file = inp.files[0]; if (!file) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      const p = S.photos[key]; p.src = rd.result;
+      if (!p.desc) p.desc = key === 'gauge' ? `Gauge reading ${Number(S.res.loadReached || 0).toLocaleString('en-US')} lbf.` : key === 'setup' ? 'Anchor test set up' : '';
+      go('photoDetail', { key });
+    };
+    rd.readAsDataURL(file);
+  };
+  inp.click();
+}
+function loadSample() {
+  Object.assign(S.job, { address: '108 Broadway', client: 'XYZ Construction', inspector: 'John White' });
+  S.jobStep = 4;
+  S.stack = [{ screen: 'home' }];
+  S.screen = 'job'; render();
+}
+function camIcon() {
+  return `<svg width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="#1c2b4b" stroke-width="2"><path d="M3 7h5l2-3h8l2 3h5v14H3z"/><circle cx="14" cy="14" r="4.5"/></svg>`;
+}
+// Simple schematic signs for each failure mode: grey base material, dark anchor, red marks show the failure.
+function failIcon(m) {
+  const base = `<rect x="4" y="22" width="56" height="30" fill="#e4e6ea" stroke="#8a8f99"/>`;
+  const rod = (y1, y2) => `<rect x="29" y="${y1}" width="6" height="${y2 - y1}" fill="#2c3445"/>`;
+  const red = 'stroke="#b42a2f" stroke-width="2" fill="none"';
+  const parts = {
+    'Steel Failure': base + rod(30, 50) + rod(4, 18) + `<path d="M25 24l14-3" ${red}/>`,
+    'Pullout': base + rod(4, 36) + `<path d="M32 50v-12" ${red} stroke-dasharray="3 2"/><path d="M26 10l6-6 6 6" ${red}/>`,
+    'Concrete Breakout': base + rod(4, 46) + `<path d="M12 22l20 18 20-18" ${red}/><path d="M12 22h40" stroke="#fff" stroke-width="2"/>`,
+    'Concrete Splitting': base + rod(10, 46) + `<path d="M32 46l-6 6M32 46l7 6M22 22l4 10M44 22l-3 9" ${red}/>`,
+    'Side Face Blowout': base + rod(10, 46) + `<path d="M35 46l25-14M35 38l25 4" ${red}/>`,
+    'Bond Failure': base + rod(4, 38) + `<rect x="27" y="22" width="10" height="16" fill="none" stroke="#b42a2f" stroke-dasharray="2 2"/><path d="M26 10l6-6 6 6" ${red}/>`,
+    'Concrete Pryout': base + rod(12, 46) + `<path d="M20 22l12 14 12-14" ${red}/><path d="M50 14l-10 6" ${red}/>`,
+  };
+  if (S.gai.testType === 'Shear' && m === 'Concrete Breakout') {
+    return `<svg viewBox="0 0 64 54">${base}${rod(12, 46)}<path d="M35 30l25-8M35 30l14 22" ${red}/><path d="M50 8h-12" ${red}/></svg>`;
+  }
+  return `<svg viewBox="0 0 64 54">${parts[m] || base}</svg>`;
+}
+
+function render() { $app.innerHTML = screens[S.screen](); }
+render();
+</script>
+</body>
+</html>
